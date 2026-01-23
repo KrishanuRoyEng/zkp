@@ -43,6 +43,12 @@ export async function getMerkleRoot() {
     return fetchApi<{ merkle_root: string | null }>('/registry/merkle-root');
 }
 
+export async function getMerklePath(commitment: string) {
+    return fetchApi<{ path_elements: string[]; path_indices: number[]; root: string }>(
+        `/registry/path/${commitment}`
+    );
+}
+
 export async function registerKey(userId: string, publicKey: string) {
     return fetchApi<{ success: boolean; user_id?: string; error?: string }>(
         '/registry/register',

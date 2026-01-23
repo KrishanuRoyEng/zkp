@@ -2,9 +2,10 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
-import { Terminal, ArrowRight, CheckCircle, RefreshCw } from "lucide-react";
+import { Terminal, ArrowRight, CheckCircle, RefreshCw, AlertTriangle } from "lucide-react";
 import { useWallet } from "@/hooks";
 import { generateRandomHex } from "@/lib/zk";
+import { getMerklePath } from "@/lib/api";
 // @ts-ignore - snarkjs might not have types installed
 import * as snarkjs from "snarkjs";
 
@@ -68,16 +69,28 @@ export function ProofDetails() {
             addLog(`✓ Before: ${before.totalVotes} votes, ${before.registeredKeys} keys`);
 
             // Step 2: Generate real ZK proof
-            addLog("🔐 Generating real ZK proof...");
+            addLog("🔐 Fetching Merkle path from backend...");
 
-            // NOTE: In production, pathElements and pathIndices should come from the backend
-            // for the user's specific commitment. Since the backend Merkle tree is still
-            // simplified, we use a placeholder that matches the circuit's 20-level requirement.
+            let path;
+            try {
+                path = await getMerklePath(identity?.commitment || "");
+                addLog("✓ Got Merkle path from registry");
+            } catch (e) {
+                addLog("⚠️ Commitment not registered in backend. Using placeholder for demo.");
+                path = {
+                    path_elements: Array(20).fill("0"),
+                    path_indices: Array(20).fill(0),
+                    root: before.merkleRoot || "0"
+                };
+            }
+
+            addLog("🔐 Generating real ZK proof with Poseidon...");
+
             const circuitInputs = {
                 secret: identity?.secret || generateRandomHex(64),
-                merkleRoot: before.merkleRoot || "0",
-                pathElements: Array(20).fill("0"),
-                pathIndices: Array(20).fill(0),
+                merkleRoot: path.root,
+                pathElements: path.path_elements,
+                pathIndices: path.path_indices,
                 nullifierHash: identity?.nullifier || generateRandomHex(64)
             };
 

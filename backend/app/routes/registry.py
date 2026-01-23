@@ -7,6 +7,7 @@ from app.models import (
     RegistrationResponse,
     KeysResponse,
     MerkleRootResponse,
+    MerklePathResponse,
 )
 from app.services import RegistryService
 
@@ -39,3 +40,18 @@ async def get_merkle_root():
     """Get current Merkle root of all registered keys."""
     root = RegistryService.compute_merkle_root()
     return MerkleRootResponse(merkle_root=root)
+
+
+@router.get("/path/{commitment}", response_model=MerklePathResponse)
+async def get_merkle_path(commitment: str):
+    """Get Merkle path for a commitment."""
+    path_elements, path_indices, root = RegistryService.get_merkle_path(commitment)
+    if path_elements is None:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Commitment not found")
+        
+    return MerklePathResponse(
+        path_elements=path_elements,
+        path_indices=path_indices,
+        root=root
+    )

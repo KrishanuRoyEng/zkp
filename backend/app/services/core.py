@@ -2,10 +2,14 @@
 Business logic services.
 Separates logic from route handlers for testability.
 """
-import hashlib
-from typing import Dict, List, Tuple, Optional
+from datetime import datetime
+from typing import Tuple, Optional, List, Dict
 from app.db import get_store
 from app.models import VoteResult
+from app.services.zk import MerkleTreeService
+import logging
+
+logger = logging.getLogger(__name__)
 
 class RegistryService:
     """Service for public key registry operations."""
@@ -34,7 +38,7 @@ class RegistryService:
     @staticmethod
     def compute_merkle_root() -> Optional[str]:
         """
-        Compute Merkle root of all registered keys.
+        Compute Merkle root of all registered keys using Poseidon.
         """
         store = get_store()
         keys = store.get_all_keys()
@@ -42,17 +46,38 @@ class RegistryService:
         if not keys:
             return None
         
-        # Check cache
+        # Check cache in DB
         cached_root = store.get_merkle_root()
         if cached_root:
             return cached_root
         
-        # Compute root (simplified: hash of sorted keys)
-        combined = "".join(sorted(keys))
-        root = hashlib.sha256(combined.encode()).hexdigest()
+        # Compute root using Poseidon Merkle Tree
+        tree = MerkleTreeService.get_instance()
+        tree.set_leaves(keys)
+        root = tree.get_root()
         
         store.set_merkle_root(root)
         return root
+
+    @staticmethod
+    def get_merkle_path(public_key: str) -> Tuple[Optional[List[str]], Optional[List[int]], Optional[str]]:
+        """
+        Get the Merkle path for a public key.
+        """
+        store = get_store()
+        keys = store.get_all_keys()
+        
+        try:
+            index = keys.index(public_key)
+        except ValueError:
+            return None, None, None
+            
+        tree = MerkleTreeService.get_instance()
+        tree.set_leaves(keys)
+        root = tree.get_root()
+        path_elements, path_indices = tree.get_path(index)
+        
+        return path_elements, path_indices, root
 
 class PollService:
     """Service for managing polls."""
@@ -146,14 +171,15 @@ class VotingService:
                  pass 
             else:
                 proof_data = json.loads(proof) if isinstance(proof, str) else proof
-                merkle_root = store.get_merkle_root()
+                # Use RegistryService to get the proper Poseidon root
+                merkle_root = RegistryService.compute_merkle_root()
                 if not merkle_root:
-                    # Allow vote if no users registered yet? No, secure defaults.
-                    pass
-                else:
-                    public_signals = [merkle_root, nullifier]
-                    if not VotingService.verify_groth16_proof(proof_data, public_signals):
-                        return False, None, "Invalid ZK proof"
+                    return False, None, "Registration required to initialize Merkle Tree"
+                
+                # merkle_root is hex string, circuit/snarkjs expects decimal or hex
+                public_signals = [merkle_root, nullifier]
+                if not VotingService.verify_groth16_proof(proof_data, public_signals):
+                    return False, None, "Invalid ZK proof (Merkle membership failed)"
         except Exception as e:
              print(f"Proof handling error: {e}")
              pass

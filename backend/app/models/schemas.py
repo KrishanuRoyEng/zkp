@@ -32,6 +32,13 @@ class MerkleRootResponse(BaseModel):
     merkle_root: Optional[str]
 
 
+class MerklePathResponse(BaseModel):
+    """Response model for Merkle path."""
+    path_elements: List[str]
+    path_indices: List[int]
+    root: str
+
+
 # ============ Poll Models ============
 
 class OptionModel(BaseModel):
