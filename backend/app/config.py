@@ -19,29 +19,48 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     
+    @field_validator("port", mode="before")
+    @classmethod
+    def parse_port(cls, v: str | int) -> int:
+        if isinstance(v, str) and v.strip():
+            return int(v)
+        return v or 8000
+    
     # CORS Configuration
     cors_origins: list[str] = ["http://localhost:3000"]
     
     @field_validator("cors_origins", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: str | list[str]) -> list[str]:
+        if not v:
+            return ["http://localhost:3000"]
+            
         if isinstance(v, str):
-            # Remove any outer quotes if present
+            # Clean up the string
             v = v.strip().strip('"').strip("'")
             
+            # Handle "*" wildcard
+            if v == "*":
+                return ["*"]
+                
             if v.startswith("["):
                 import json
                 try:
-                    # Replace escaped quotes if they exist (e.g. \" -> ")
+                    # Handle double-escaped or malformed JSON from env vars
                     v_processed = v.replace('\\"', '"')
-                    return json.loads(v_processed)
+                    parsed = json.loads(v_processed)
+                    if isinstance(parsed, list):
+                        return parsed
+                    return [str(parsed)]
                 except json.JSONDecodeError:
-                    # Fallback: remove brackets and split
+                    # Fallback: remove brackets and split by comma
                     v = v[1:-1]
                     return [i.strip().strip('"').strip("'") for i in v.split(",") if i.strip()]
             else:
+                # Simple comma-separated list
                 return [i.strip() for i in v.split(",") if i.strip()]
-        return v or ["http://localhost:3000"]
+        
+        return v
 
     # Database
     database_url: str = "postgresql://aura:aura_password@db:5432/aura_zkp"

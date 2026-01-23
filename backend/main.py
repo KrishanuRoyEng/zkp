@@ -16,9 +16,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
-print(f"DEBUG: Loaded Settings")
-print(f"DEBUG: CORS Origins: {settings.cors_origins}")
-print(f"DEBUG: Database URL: {settings.database_url}")
+logger.info(f"🔧 Starting {settings.app_name} v{settings.app_version}")
+logger.info(f"🌐 CORS Origins: {settings.cors_origins}")
+logger.info(f"🗄️ Database URL (found): {'Yes' if settings.database_url else 'No'}")
 
 app = FastAPI(
     title=settings.app_name,
