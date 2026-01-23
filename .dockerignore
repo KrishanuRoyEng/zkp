@@ -1,0 +1,21 @@
+# Version control
+.git
+.gitignore
+
+# Dependencies
+node_modules
+venv
+__pycache__
+*.pyc
+*.pyo
+
+# Next.js
+.next
+out
+
+# Env
+.env
+
+# OS
+.DS_Store
+Thumbs.db
