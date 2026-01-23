@@ -6,6 +6,7 @@ import { PlusCircle, Loader2 } from "lucide-react";
 import { Header } from "@/components/features";
 import { PollCard } from "@/components/dashboard/PollCard";
 import { CreatePollModal } from "@/components/dashboard/CreatePollModal";
+import { OnboardingOverlay } from "@/components/ui";
 import { useOnboarding } from "@/hooks";
 
 interface Poll {
@@ -105,6 +106,16 @@ export default function Dashboard() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onCreated={fetchPolls}
+      />
+
+      <OnboardingOverlay
+        isActive={onboarding.isActive}
+        step={onboarding.step}
+        currentStepIndex={onboarding.currentStep}
+        totalSteps={onboarding.totalSteps}
+        onNext={onboarding.next}
+        onPrev={onboarding.prev}
+        onComplete={onboarding.complete}
       />
     </main>
   );

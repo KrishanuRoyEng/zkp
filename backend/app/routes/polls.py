@@ -1,6 +1,7 @@
 """
 Polls API Routes.
 """
+print("DEBUG: polls.py is being loaded!")
 from fastapi import APIRouter, HTTPException
 from typing import List
 
@@ -22,7 +23,7 @@ async def create_poll(poll: PollCreate):
         description=poll.description,
         options=poll.options
     )
-    
+
     # Return created poll
     details = PollService.get_poll_details(poll_id)
     if not details:

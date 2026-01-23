@@ -17,22 +17,25 @@ export function Header({ onHelpClick }: HeaderProps) {
     return (
         <header className="border-b border-[var(--glass-border)] bg-[var(--background-secondary)]/50 backdrop-blur-md sticky top-0 z-40">
             <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-                {/* Logo */}
-                <div className="flex items-center gap-3">
-                    <motion.div
-                        className="p-2 rounded-lg bg-[var(--electric-violet)]/20"
-                        animate={{ rotate: [0, 360] }}
-                        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                    >
-                        <Shield className="w-6 h-6 text-[var(--electric-violet-light)]" />
-                    </motion.div>
-                    <div>
-                        <span className="text-xl font-bold text-gradient">Aura-ZKP</span>
-                        <span className="hidden sm:inline text-xs text-gray-500 ml-2">
-                            Zero-Knowledge Voting
-                        </span>
+                {/*Back to Home*/}
+                <Link href="/">
+                    {/* Logo */}
+                    <div className="flex items-center gap-3">
+                        <motion.div
+                            className="p-2 rounded-lg bg-[var(--electric-violet)]/20"
+                            animate={{ rotate: [0, 360] }}
+                            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                        >
+                            <Shield className="w-6 h-6 text-[var(--electric-violet-light)]" />
+                        </motion.div>
+                        <div>
+                            <span className="text-xl font-bold text-gradient">Aura-ZKP</span>
+                            <span className="hidden sm:inline text-xs text-gray-500 ml-2">
+                                Zero-Knowledge Voting
+                            </span>
+                        </div>
                     </div>
-                </div>
+                </Link>
 
                 {/* Right section */}
                 <div className="flex items-center gap-4">

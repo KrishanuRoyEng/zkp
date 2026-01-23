@@ -1,4 +1,4 @@
 """Services package."""
-from .core import RegistryService, VotingService, ProofService
+from .core import RegistryService, PollService, VotingService, ProofService
 
-__all__ = ["RegistryService", "VotingService", "ProofService"]
+__all__ = ["RegistryService", "PollService","VotingService", "ProofService"]

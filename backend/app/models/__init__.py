@@ -1,9 +1,12 @@
 """Models package."""
-from .schemas import (
+from app.models.schemas import (
     PublicKeyRegistration,
     RegistrationResponse,
     KeysResponse,
     MerkleRootResponse,
+    PollCreate,
+    PollResponse,
+    PollDetail,
     VoteSubmission,
     VoteResponse,
     VoteResult,
@@ -18,6 +21,9 @@ __all__ = [
     "RegistrationResponse",
     "KeysResponse",
     "MerkleRootResponse",
+    "PollCreate",
+    "PollResponse",
+    "PollDetail",
     "VoteSubmission",
     "VoteResponse",
     "VoteResult",

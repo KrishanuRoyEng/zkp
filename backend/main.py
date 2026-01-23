@@ -1,7 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
-from app.routes import registry, voting, polls, health
+from app.routes import (
+    registry_router, 
+    voting_router, 
+    polls_router,
+    health_router,
+    proof_router
+)
 from app.services import PollService
 import logging
 
@@ -10,6 +16,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
+print(f"DEBUG: Loaded Settings")
+print(f"DEBUG: CORS Origins: {settings.cors_origins}")
+print(f"DEBUG: Database URL: {settings.database_url}")
 
 app = FastAPI(
     title=settings.app_name,
@@ -27,11 +36,11 @@ app.add_middleware(
 )
 
 # Include Routers
-app.include_router(health.router)
-app.include_router(registry.router)
-app.include_router(polls.router)
-app.include_router(voting.router)
-app.include_router(voting.proof_router)
+app.include_router(health_router)
+app.include_router(registry_router)
+app.include_router(polls_router)
+app.include_router(voting_router)
+app.include_router(proof_router)
 
 @app.on_event("startup")
 async def startup_event():
@@ -80,3 +89,7 @@ async def root():
         "status": "operational",
         "version": settings.app_version
     }
+
+@app.get("/debug-routes")
+async def debug_routes():
+    return [{"path": route.path, "name": route.name} for route in app.routes]

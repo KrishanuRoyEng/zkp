@@ -48,7 +48,6 @@ export function CreatePollModal({ isOpen, onClose, onCreated }: CreatePollModalP
                     options: validOptions
                 })
             });
-
             if (res.ok) {
                 setQuestion("");
                 setDescription("");

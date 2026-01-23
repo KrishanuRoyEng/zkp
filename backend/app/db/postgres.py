@@ -160,8 +160,9 @@ class PostgresStore:
                 "id": poll.id,
                 "question": poll.question,
                 "description": poll.description,
+                "created_at": poll.created_at,
                 "options": [{"id": o.id, "text": o.text} for o in poll.options],
-                "votes": session.query(VoteRecord).filter(VoteRecord.poll_id == poll.id).count()
+                "vote_count": session.query(VoteRecord).filter(VoteRecord.poll_id == poll.id).count()
             }
         finally:
             session.close()

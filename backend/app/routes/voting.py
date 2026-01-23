@@ -6,10 +6,8 @@ from app.models import (
     VoteSubmission,
     VoteResponse,
     ResultsResponse,
-    ProofRequest,
-    ProofResponse,
 )
-from app.services import VotingService, ProofService
+from app.services import VotingService
 
 router = APIRouter(prefix="/vote", tags=["Voting"])
 
@@ -40,16 +38,3 @@ async def get_results(poll_id: int):
         results=results
     )
 
-
-# Proof generation route (could be in separate file)
-proof_router = APIRouter(prefix="/proof", tags=["Proof"])
-
-
-@proof_router.post("/generate", response_model=ProofResponse)
-async def generate_proof_request(request: ProofRequest):
-    """Initiate proof generation (stub for ZK proof generation)."""
-    result = ProofService.initiate_proof_generation(
-        request.user_id,
-        request.commitment
-    )
-    return ProofResponse(**result)
