@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Terminal, ArrowRight, CheckCircle, RefreshCw } from "lucide-react";
 import { useWallet } from "@/hooks";
 import { generateRandomHex } from "@/lib/zk";
+// @ts-ignore - snarkjs might not have types installed
+import * as snarkjs from "snarkjs";
 
 interface ProofData {
     nullifier: string;
@@ -35,10 +37,11 @@ export function ProofDetails() {
     };
 
     const fetchBackendState = async (): Promise<BackendState> => {
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
         const [resultsRes, merkleRes, keysRes] = await Promise.all([
-            fetch("http://localhost:8000/vote/results"),
-            fetch("http://localhost:8000/registry/merkle-root"),
-            fetch("http://localhost:8000/registry/keys"),
+            fetch(`${baseUrl}/vote/results`),
+            fetch(`${baseUrl}/registry/merkle-root`),
+            fetch(`${baseUrl}/registry/keys`),
         ]);
 
         const results = await resultsRes.json();
@@ -64,36 +67,46 @@ export function ProofDetails() {
             setBackendBefore(before);
             addLog(`✓ Before: ${before.totalVotes} votes, ${before.registeredKeys} keys`);
 
-            // Step 2: Generate local proof data
-            addLog("🔐 Generating local ZK proof data...");
-            await new Promise((r) => setTimeout(r, 500));
+            // Step 2: Generate real ZK proof
+            addLog("🔐 Generating real ZK proof...");
 
-            // Use wallet identity if connected
-            const proof: ProofData = {
-                nullifier: identity?.nullifier || generateRandomHex(64),
+            // NOTE: In production, pathElements and pathIndices should come from the backend
+            // for the user's specific commitment. Since the backend Merkle tree is still
+            // simplified, we use a placeholder that matches the circuit's 20-level requirement.
+            const circuitInputs = {
+                secret: identity?.secret || generateRandomHex(64),
+                merkleRoot: before.merkleRoot || "0",
+                pathElements: Array(20).fill("0"),
+                pathIndices: Array(20).fill(0),
+                nullifierHash: identity?.nullifier || generateRandomHex(64)
+            };
+
+            const { proof, publicSignals } = await snarkjs.groth16.fullProve(
+                circuitInputs,
+                "/circuits/membership.wasm",
+                "/circuits/membership_0000.zkey"
+            );
+
+            const proofData: ProofData = {
+                nullifier: publicSignals[1], // publicSignals[1] is nullifierHash in this circuit
                 commitment: identity?.commitment || generateRandomHex(64),
-                merkleRoot: before.merkleRoot || generateRandomHex(64),
+                merkleRoot: publicSignals[0], // publicSignals[0] is merkleRoot
                 timestamp: Date.now(),
             };
 
-            if (isConnected) {
-                addLog("✓ Using identity derived from connected wallet");
-            } else {
-                addLog("⚠️ No wallet connected - using simulated identity");
-            }
-
-            setLocalProof(proof);
-            addLog(`✓ Nullifier: ${proof.nullifier.slice(0, 16)}...`);
-            addLog(`✓ Commitment: ${proof.commitment.slice(0, 16)}...`);
+            setLocalProof(proofData);
+            addLog(`✓ Proof generated successfully!`);
+            addLog(`✓ Nullifier: ${proofData.nullifier.slice(0, 16)}...`);
 
             // Step 3: Submit vote to backend
             addLog("📤 Submitting vote to backend...");
-            const voteRes = await fetch("http://localhost:8000/vote/submit", {
+            const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+            const voteRes = await fetch(`${baseUrl}/vote/submit`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    nullifier: proof.nullifier,
-                    proof: "simulated_zk_proof_" + generateRandomHex(32),
+                    nullifier: proofData.nullifier,
+                    proof: JSON.stringify(proof),
                     vote_option: Math.floor(Math.random() * 3) + 1,
                 }),
             });

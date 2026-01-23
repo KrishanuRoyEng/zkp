@@ -24,7 +24,6 @@ services:
     restart: always
 
   frontend:
-
     build: ./frontend
     ports:
       - "3000:3000"
@@ -33,6 +32,14 @@ services:
     depends_on:
       - backend
     restart: always
+
+  circuits-compiler:
+    build: ./backend
+    volumes:
+      - ./circuits:/app/circuits
+      - ./frontend:/app/frontend
+    working_dir: /app/circuits
+    command: [ "bash", "compile.sh" ]
 
 volumes:
   postgres_data:

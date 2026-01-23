@@ -11,6 +11,7 @@ export interface WalletState {
     identity: {
         commitment: string;
         nullifier: string;
+        secret: string;
     } | null;
 }
 
@@ -37,19 +38,6 @@ export function useWallet() {
                 });
 
                 if (accounts && accounts.length > 0) {
-                    // Found an account, try to restore session
-                    // Note: In a real app we'd verify the signature/session here
-                    // For now, we'll re-derive or perform a silent sign if possible
-                    // However, personal_sign usually prompts. 
-                    // Let's just set the address and let the user click "Connect" again 
-                    // IF we need the signature. BUT, the user asked to fix "simulated identity".
-                    // So we probably need to trigger the connect flow or store the identity locally.
-
-                    // Better approach for this demo:
-                    // If we have an address, we can consider them "connected" but maybe
-                    // we need to re-sign for the identity.
-                    // Let's check localStorage for a cached identity.
-
                     const cachedIdentity = localStorage.getItem(`aura_identity_${accounts[0]}`);
                     if (cachedIdentity) {
                         try {
@@ -99,7 +87,6 @@ export function useWallet() {
             const address = accounts[0];
 
             // Request signature to derive deterministic identity
-            // In a real ZK app, we sign a message to get a seed for the identity
             const message = "Sign this message to generate your Aura-ZKP identity. This will not cost gas.";
             const signature = await ethereum.request({
                 method: "personal_sign",
@@ -109,7 +96,7 @@ export function useWallet() {
             // Derive ZK identity from signature (deterministic)
             const commitment = generateCommitment(signature);
             const nullifier = generateNullifier(signature);
-            const identity = { commitment, nullifier };
+            const identity = { commitment, nullifier, secret: signature };
 
             // Cache identity for auto-reconnect
             localStorage.setItem(`aura_identity_${address}`, JSON.stringify(identity));
